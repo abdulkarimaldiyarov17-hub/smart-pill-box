@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f3f4f8">
+<title>Smart Pill Box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#152A2A;
+    --bg:#EFF7F4;
+    --paper:#FFFFFF;
+    --teal:#0E6E66;
+    --teal-dark:#0A4F49;
+    --teal-soft:#DCF0EC;
+    --amber:#E8A33D;
+    --amber-soft:#FBEBD1;
+    --sage:#4C9A6A;
+    --sage-soft:#E1F2E6;
+    --brick:#C1443B;
+    --brick-soft:#FBE3E1;
+    --line:#D8E7E2;
+    --muted:#5B7873;
+    --radius:18px;
+    --font-display:'Nunito',system-ui,sans-serif;
+    --font-body:'Manrope',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,#DCEEE8 0%, var(--bg) 340px);
+    font-family:var(--font-body);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:20px 12px 40px;
+  }
+  .phone{
+    width:100%;
+    max-width:430px;
+    background:var(--paper);
+    border-radius:32px;
+    box-shadow:0 30px 60px -20px rgba(14,110,102,0.25), 0 0 0 1px rgba(14,110,102,0.06);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    min-height:820px;
+  }
+  header.app-header{
+    padding:22px 20px 16px;
+    background:linear-gradient(135deg,var(--teal) 0%, var(--teal-dark) 100%);
+    color:#fff;
+    position:relative;
+  }
+  .app-header .top-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+  }
+  .app-title{
+    font-family:var(--font-display);
+    font-weight:800;
+    font-size:22px;
+    letter-spacing:-0.3px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .app-date{
+    font-size:12.5px;
+    opacity:0.85;
+    margin-top:4px;
+    text-transform:capitalize;
+  }
+  select.lang-select{
+    background:rgba(255,255,255,0.16);
+    border:1px solid rgba(255,255,255,0.35);
+    color:#fff;
+    border-radius:10px;
+    padding:6px 8px;
+    font-size:12.5px;
+    font-weight:600;
+    font-family:var(--font-body);
+  }
+  select.lang-select option{color:#152A2A;}
+
+  .chips-row{
+    display:flex;
+    gap:8px;
+    margin-top:16px;
+    overflow-x:auto;
+    padding-bottom:2px;
+  }
+  .chip{
+    flex:0 0 auto;
+    background:rgba(255,255,255,0.14);
+    border:1px solid rgba(255,255,255,0.28);
+    border-radius:12px;
+    padding:8px 12px;
+    font-size:12px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .chip b{font-family:var(--font-display); font-size:14px;}
+  .chip.warn{background:rgba(232,163,61,0.28); border-color:rgba(232,163,61,0.5);}
+  .chip.danger{background:rgba(193,68,59,0.28); border-color:rgba(193,68,59,0.5);}
+
+  main{flex:1; overflow-y:auto; padding:18px 18px 100px;}
+  section.tab{display:none;}
+  section.tab.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  h2.section-title{
+    font-family:var(--font-display);
+    font-size:17px;
+    font-weight:800;
+    margin:2px 0 12px;
+    color:var(--teal-dark);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  /* PILLBOX (signature element) */
+  .pillbox-wrap{
+    background:var(--teal-soft);
+    border-radius:20px;
+    padding:16px;
+    margin-bottom:18px;
+  }
+  .pillbox-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(84px,1fr));
+    gap:10px;
+    margin-top:4px;
+  }
+  .compartment{
+    background:var(--paper);
+    border-radius:14px 14px 6px 6px;
+    padding:10px 8px 8px;
+    text-align:center;
+    position:relative;
+    border:2px solid transparent;
+    cursor:pointer;
+    transition:transform .15s ease, border-color .15s ease;
+    user-select:none;
+  }
+  .compartment:hover{transform:translateY(-2px);}
+  .compartment::before{
+    content:'';
+    position:absolute; top:-6px; left:8px; right:8px; height:6px;
+    background:var(--muted);
+    opacity:0.25;
+    border-radius:4px 4px 0 0;
+  }
+  .compartment.morning{border-top:4px solid var(--amber);}
+  .compartment.day{border-top:4px solid var(--teal);}
+  .compartment.evening{border-top:4px solid var(--teal-dark);}
+  .compartment .c-time{font-family:var(--font-display); font-weight:800; font-size:13px;}
+  .compartment .c-name{font-size:10.5px; color:var(--muted); margin-top:2px; line-height:1.25; min-height:26px;}
+  .compartment .c-mark{font-size:20px; margin-top:4px;}
+  .compartment.taken{border-color:var(--sage); background:var(--sage-soft);}
+  .compartment.missed{border-color:var(--brick); background:var(--brick-soft);}
+  .empty-note{font-size:13px; color:var(--muted); padding:6px 2px;}
+
+  .banner{
+    display:flex; gap:10px; align-items:flex-start;
+    padding:12px 14px; border-radius:14px; margin-bottom:12px; font-size:13px;
+  }
+  .banner.warn{background:var(--amber-soft); color:#7A5314;}
+  .banner.danger{background:var(--brick-soft); color:#7C2B25;}
+  .banner.info{background:var(--sage-soft); color:#265C3A;}
+
+  /* Cards / lists */
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:14px;
+    margin-bottom:12px;
+  }
+  .med-row{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .med-name{font-family:var(--font-display); font-weight:800; font-size:15.5px;}
+  .med-meta{font-size:12.5px; color:var(--muted); margin-top:3px; line-height:1.5;}
+  .stock-bar-track{height:6px; background:var(--line); border-radius:6px; margin-top:8px; overflow:hidden;}
+  .stock-bar-fill{height:100%; background:var(--sage); border-radius:6px;}
+  .stock-bar-fill.low{background:var(--brick);}
+  .row-actions{display:flex; gap:8px; margin-top:10px;}
+
+  button{
+    font-family:var(--font-body);
+    cursor:pointer;
+    border:none;
+    border-radius:10px;
+    font-weight:700;
+    font-size:12.5px;
+    padding:9px 12px;
+  }
+  .btn-primary{background:var(--teal); color:#fff;}
+  .btn-primary:hover{background:var(--teal-dark);}
+  .btn-ghost{background:var(--teal-soft); color:var(--teal-dark);}
+  .btn-danger{background:var(--brick-soft); color:var(--brick);}
+  .btn-block{width:100%; padding:12px; font-size:14px; border-radius:12px;}
+  .btn-sm{padding:6px 10px; font-size:11.5px;}
+
+  form .field{margin-bottom:12px;}
+  form label{font-size:12px; font-weight:700; color:var(--muted); display:block; margin-bottom:5px;}
+  form input, form select, form textarea{
+    width:100%;
+    padding:10px 12px;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    font-family:var(--font-body);
+    font-size:13.5px;
+    background:#FAFEFD;
+  }
+  form input:focus, form select:focus{outline:none; border-color:var(--teal);}
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+
+  /* Pharmacy / price table */
+  .search-row{display:flex; gap:8px; margin-bottom:14px;}
+  .search-row input{flex:1;}
+  .price-item{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--paper); border:1px solid var(--line); border-radius:14px;
+    padding:12px 14px; margin-bottom:8px;
+  }
+  .price-item.best{border-color:var(--sage); background:var(--sage-soft);}
+  .price-item .ph-name{font-weight:700; font-size:14px;}
+  .price-item .ph-addr{font-size:11.5px; color:var(--muted); margin-top:2px;}
+  .price-item .ph-price{font-family:var(--font-display); font-weight:800; font-size:16px; color:var(--teal-dark);}
+  .badge-best{font-size:10px; background:var(--sage); color:#fff; padding:2px 7px; border-radius:8px; margin-left:6px;}
+
+  /* Stats */
+  .stat-row{margin-bottom:16px;}
+  .stat-label{display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:6px;}
+  .stat-track{height:10px; background:var(--line); border-radius:8px; overflow:hidden;}
+  .stat-fill{height:100%; border-radius:8px; background:linear-gradient(90deg,var(--teal),var(--sage));}
+
+  /* Bottom nav */
+  nav.bottom-nav{
+    position:absolute; bottom:0; left:0; right:0;
+    display:flex;
+    background:var(--paper);
+    border-top:1px solid var(--line);
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  .phone{position:relative;}
+  nav.bottom-nav button{
+    flex:1;
+    background:none;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    color:var(--muted);
+    font-size:10.5px;
+    font-weight:700;
+    padding:6px 2px;
+    border-radius:12px;
+  }
+  nav.bottom-nav button .icon{font-size:19px;}
+  nav.bottom-nav button.active{color:var(--teal-dark); background:var(--teal-soft);}
+
+  .log-item{font-size:12px; color:var(--muted); padding:8px 0; border-bottom:1px dashed var(--line);}
+  .log-item:last-child{border-bottom:none;}
+  .empty-state{text-align:center; padding:30px 10px; color:var(--muted); font-size:13.5px;}
+  .empty-state .emoji{font-size:34px; display:block; margin-bottom:8px;}
+
+  .toast-wrap{
+    position:absolute; top:14px; left:14px; right:14px; z-index:50;
+    display:flex; flex-direction:column; gap:8px; pointer-events:none;
+  }
+  .toast{
+    background:var(--teal-dark); color:#fff; padding:11px 14px; border-radius:12px;
+    font-size:12.5px; box-shadow:0 8px 24px rgba(0,0,0,0.2);
+    animation:slideDown .3s ease, fadeOut .4s ease 3.6s forwards;
+  }
+  .toast.danger{background:var(--brick);}
+  .toast.warn{background:#8A6118;}
+  @keyframes slideDown{from{opacity:0; transform:translateY(-10px);} to{opacity:1; transform:translateY(0);}}
+  @keyframes fadeOut{to{opacity:0; transform:translateY(-6px);}}
+
+  ::-webkit-scrollbar{width:0; height:0;}
+
+  /* Pharmacy result: pay + directions */
+  .ph-actions{display:flex; gap:8px; margin-top:10px;}
+  .ph-direction-link{
+    font-size:11.5px; color:var(--teal-dark); text-decoration:none; font-weight:700;
+    display:inline-flex; align-items:center; gap:4px;
+  }
+  .ph-direction-link:hover{text-decoration:underline;}
+
+  /* Payment modal */
+  .modal-overlay{
+    position:absolute; inset:0; background:rgba(10,30,28,0.55);
+    display:none; align-items:flex-end; justify-content:center; z-index:100;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal-sheet{
+    width:100%; max-width:430px; background:var(--paper);
+    border-radius:22px 22px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+    max-height:88%; overflow-y:auto;
+    animation:sheetUp .25s ease;
+  }
+  @keyframes sheetUp{from{transform:translateY(30px); opacity:0;} to{transform:translateY(0); opacity:1;}}
+  .modal-title{font-family:var(--font-display); font-weight:800; font-size:17px; margin-bottom:4px;}
+  .modal-sub{font-size:12.5px; color:var(--muted); margin-bottom:14px;}
+  .demo-banner{
+    background:var(--amber-soft); color:#7A5314; font-size:11.5px;
+    padding:9px 11px; border-radius:10px; margin-bottom:14px; line-height:1.4;
+  }
+  .card-visual{
+    background:linear-gradient(135deg,var(--teal) 0%, var(--teal-dark) 100%);
+    color:#fff; border-radius:16px; padding:16px; margin-bottom:16px;
+    font-family:var(--font-display);
+  }
+  .card-visual .cv-number{font-size:16px; letter-spacing:2px; font-weight:700; margin:14px 0 10px;}
+  .card-visual .cv-row{display:flex; justify-content:space-between; font-size:10px; opacity:0.85;}
+  .grid-3{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .pay-amount-row{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--sage-soft); border-radius:12px; padding:12px 14px; margin-bottom:14px;
+  }
+  .pay-amount-row .pa-label{font-size:12px; color:var(--muted);}
+  .pay-amount-row .pa-value{font-family:var(--font-display); font-weight:800; font-size:18px; color:var(--teal-dark);}
+  .field-error{color:var(--brick); font-size:11px; margin-top:4px; display:none;}
+  .field-error.show{display:block;}
+  .success-wrap{text-align:center; padding:10px 4px 4px;}
+  .success-icon{font-size:52px; margin-bottom:6px;}
+  .success-title{font-family:var(--font-display); font-weight:800; font-size:18px; margin-bottom:6px;}
+  .success-detail{background:var(--teal-soft); border-radius:14px; padding:14px; text-align:left; font-size:13px; line-height:1.7; margin:14px 0;}
+  .spinner{
+    width:34px; height:34px; border-radius:50%;
+    border:4px solid var(--teal-soft); border-top-color:var(--teal);
+    animation:spin .7s linear infinite; margin:18px auto;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* Auth gate */
+  .auth-overlay{
+    position:absolute; inset:0; background:linear-gradient(160deg,var(--teal) 0%, var(--teal-dark) 100%);
+    z-index:200; display:none; flex-direction:column; overflow-y:auto;
+  }
+  .auth-overlay.open{display:flex;}
+  .auth-inner{padding:36px 22px 30px; color:#fff; flex:1;}
+  .auth-logo{font-size:44px; text-align:center; margin-bottom:6px;}
+  .auth-welcome{font-family:var(--font-display); font-weight:800; font-size:19px; text-align:center; margin-bottom:24px;}
+  .auth-tabs{display:flex; background:rgba(255,255,255,0.15); border-radius:12px; padding:4px; margin-bottom:20px;}
+  .auth-tabs button{flex:1; background:none; color:#fff; opacity:0.75; padding:10px; border-radius:9px; font-size:13px;}
+  .auth-tabs button.active{background:#fff; color:var(--teal-dark); opacity:1;}
+  .auth-card{background:#fff; border-radius:18px; padding:20px 18px; color:var(--ink);}
+  .auth-card form label{color:var(--muted);}
+  .auth-error{color:var(--brick); font-size:12px; margin:-4px 0 10px; display:none;}
+  .auth-error.show{display:block;}
+  .auth-switch{text-align:center; font-size:12.5px; margin-top:14px; color:var(--muted);}
+  .auth-switch a{color:var(--teal); font-weight:700; text-decoration:none; cursor:pointer;}
+  .gender-row{display:flex; gap:8px;}
+  .gender-opt{
+    flex:1; text-align:center; padding:9px 4px; border-radius:10px; border:1.5px solid var(--line);
+    font-size:12px; font-weight:700; color:var(--muted); cursor:pointer;
+  }
+  .gender-opt.selected{background:var(--teal-soft); border-color:var(--teal); color:var(--teal-dark);}
+
+  /* Medicine info accordion */
+  .med-info-toggle{
+    background:none; color:var(--teal-dark); font-size:11.5px; padding:0; margin-top:8px;
+    display:flex; align-items:center; gap:4px;
+  }
+  .med-info-panel{
+    margin-top:10px; background:var(--teal-soft); border-radius:12px; padding:12px; font-size:12.5px; line-height:1.6;
+  }
+  .med-info-photo{font-size:30px; text-align:center; margin-bottom:6px;}
+  .med-info-panel b{color:var(--teal-dark);}
+
+/* === modern mobile theme === */
+:root{--ink:#17181f;--bg:#f3f4f8;--teal:#4f46e5;--teal-dark:#3730a3;--teal-soft:#eceefe;--line:#e6e7ef;--muted:#6b6f80}
+html,body{height:100%}
+body{padding:0;background:var(--bg);min-height:0}
+.phone{max-width:480px;height:100vh;height:100dvh;min-height:0;border-radius:0;background:var(--bg);box-shadow:none}
+header.app-header{background:var(--bg);color:var(--ink);padding:calc(16px + env(safe-area-inset-top)) 18px 6px}
+select.lang-select{background:#fff;color:var(--ink);border-color:var(--line)}
+.chip,.chip.warn,.chip.danger{background:#fff;border:0;border-radius:14px}
+.chip.warn{background:var(--amber-soft)}
+main{min-height:0;padding:14px 16px 110px}
+.card,.price-item{border:0;border-radius:20px;background:#fff;box-shadow:0 2px 10px rgba(30,30,80,.05)}
+.pillbox-wrap{background:#fff;border-radius:24px}
+.compartment{background:var(--bg)}
+button{min-height:40px;border-radius:14px}
+form input,form select,form textarea,.search-row input{font-size:16px;min-height:46px;border-radius:14px;background:#fff}
+nav.bottom-nav{border:0;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(30,30,80,.08)}
+nav.bottom-nav button{min-height:54px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.tile{background:#fff;color:var(--ink);text-align:left;padding:16px;min-height:96px;border-radius:22px;font-size:14px;box-shadow:0 2px 10px rgba(30,30,80,.05)}
+.tile span{display:block;font-size:28px;margin-bottom:8px}
+.tile.main{background:var(--teal);color:#fff}
+#cv{width:100%;border-radius:18px;margin:12px 0;touch-action:manipulation}
+.count{font-size:52px;font-weight:800;text-align:center;color:var(--teal)}
+.filebtn{display:block;text-align:center;padding:16px;border-radius:16px;background:var(--teal);color:#fff;font-weight:700;margin-top:10px}
+.filebtn.alt{background:var(--teal-soft);color:var(--teal-dark)}
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <header class="app-header">
+    <div class="top-row">
+      <div>
+        <div class="app-title">💊 <span id="hdrTitle">Smart Pill Box</span></div>
+        <div class="app-date" id="hdrDate"></div>
+      </div>
+      <select class="lang-select" id="langSelect">
+        <option value="kk">ҚАЗ</option>
+        <option value="ru">РУС</option>
+        <option value="en">ENG</option>
+      </select>
+    </div>
+    <div class="chips-row" id="chipsRow"></div>
+  </header>
+
+  <main>
+    <section class="tab" id="tab-dashboard"></section>
+    <section class="tab" id="tab-medicines"></section>
+    <section class="tab" id="tab-pharmacy"></section>
+    <section class="tab" id="tab-stats"></section>
+    <section class="tab" id="tab-scan"></section><section class="tab" id="tab-help"></section>
+    <section class="tab" id="tab-more"></section>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav"></nav>
+
+  <div class="modal-overlay" id="payOverlay">
+    <div class="modal-sheet" id="payModalContent"></div>
+  </div>
+
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-inner" id="authInner"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   Smart Pill Box — веб нұсқасы (браузерде бірден жұмыс істейді)
+   ===================================================================== */
+
+const T = {
+  appTitle:{kk:"Smart Pill Box",ru:"Smart Pill Box",en:"Smart Pill Box"},
+  navDash:{kk:"Басты",ru:"Главная",en:"Home"},
+  navMeds:{kk:"Дәрілер",ru:"Лекарства",en:"Medicines"},
+  navPharm:{kk:"Дәріхана",ru:"Аптека",en:"Pharmacy"},
+  navStats:{kk:"Статистика",ru:"Статистика",en:"Stats"},
+  navMore:{kk:"Көбірек",ru:"Ещё",en:"More"},
+  todaySchedule:{kk:"Бүгінгі қабылдау",ru:"Приём сегодня",en:"Today's schedule"},
+  noMedsToday:{kk:"Бүгінге дәрі қосылмаған. «Дәрілер» бөлімінен қосыңыз.",ru:"На сегодня лекарства не добавлены. Добавьте в разделе «Лекарства».",en:"No medicines scheduled today. Add one in the Medicines tab."},
+  adherence:{kk:"Тәртіп",ru:"Дисциплина",en:"Adherence"},
+  lowStock:{kk:"Қоры аз",ru:"Мало запаса",en:"Low stock"},
+  nextVisit:{kk:"Дәрігерге дейін",ru:"До врача",en:"Next visit"},
+  none:{kk:"жоқ",ru:"нет",en:"none"},
+  days:{kk:"күн",ru:"дн.",en:"d"},
+  recentActivity:{kk:"Соңғы оқиғалар",ru:"Последние события",en:"Recent activity"},
+  noActivity:{kk:"Әзірге оқиға жоқ",ru:"Событий пока нет",en:"No activity yet"},
+  medicineList:{kk:"Дәрілер тізімі",ru:"Список лекарств",en:"Medicine list"},
+  addMedicine:{kk:"Дәрі қосу",ru:"Добавить лекарство",en:"Add medicine"},
+  name:{kk:"Атауы",ru:"Название",en:"Name"},
+  dose:{kk:"Дозасы",ru:"Доза",en:"Dose"},
+  time:{kk:"Қабылдау уақыты",ru:"Время приёма",en:"Time"},
+  totalDays:{kk:"Қанша күн қабылдау керек",ru:"Сколько дней принимать",en:"Days to take"},
+  stockQty:{kk:"Қоймадағы саны",ru:"Остаток",en:"Stock quantity"},
+  save:{kk:"Сақтау",ru:"Сохранить",en:"Save"},
+  cancel:{kk:"Болдырмау",ru:"Отмена",en:"Cancel"},
+  markTaken:{kk:"✅ Қабылдадым",ru:"✅ Принял(а)",en:"✅ Mark taken"},
+  delete:{kk:"Жою",ru:"Удалить",en:"Delete"},
+  noMedicines:{kk:"Әзірге дәрі қосылмаған",ru:"Лекарства пока не добавлены",en:"No medicines added yet"},
+  addFirstMed:{kk:"Алғашқы дәріңізді қосыңыз",ru:"Добавьте своё первое лекарство",en:"Add your first medicine"},
+  fillRequired:{kk:"Атауы мен уақытын толтырыңыз",ru:"Заполните название и время",en:"Please fill in name and time"},
+  medAdded:{kk:"қосылды",ru:"добавлено",en:"added"},
+  ofDays:{kk:"күн ішінде",ru:"из",en:"of"},
+  left:{kk:"дана қалды",ru:"шт. осталось",en:"left"},
+  searchPharmacy:{kk:"Дәрі атауын енгізіңіз (мыс. Парацетамол)",ru:"Введите название (напр. Парацетамол)",en:"Enter medicine name (e.g. Paracetamol)"},
+  search:{kk:"Іздеу",ru:"Найти",en:"Search"},
+  noResults:{kk:"Нәтиже табылмады. Тізімдегі дәрі атауларын қолданып көріңіз.",ru:"Результатов нет. Попробуйте другое название из списка.",en:"No results. Try one of the sample medicine names."},
+  tryExamples:{kk:"Мысал үшін іздеп көріңіз:",ru:"Попробуйте, например:",en:"Try searching for:"},
+  bestPrice:{kk:"Ең тиімді",ru:"Лучшая цена",en:"Best price"},
+  statsDaily:{kk:"Күндік",ru:"Дневная",en:"Daily"},
+  statsWeekly:{kk:"Апталық (7 күн)",ru:"Недельная (7 дн.)",en:"Weekly (7d)"},
+  statsMonthly:{kk:"Айлық (30 күн)",ru:"Месячная (30 дн.)",en:"Monthly (30d)"},
+  statsHint:{kk:"Пайыз — қабылдау керек болған дәрілердің нақты қабылданған үлесі.",ru:"Процент — доля реально принятых доз от запланированных.",en:"Percent = doses actually taken vs. doses scheduled."},
+  more:{kk:"Көбірек",ru:"Ещё",en:"More"},
+  doctorCalendar:{kk:"Дәрігер қабылдау күнтізбесі",ru:"Календарь приёма врача",en:"Doctor calendar"},
+  doctorName:{kk:"Дәрігердің аты",ru:"Имя врача",en:"Doctor name"},
+  apptDate:{kk:"Күні",ru:"Дата",en:"Date"},
+  apptTime:{kk:"Уақыты",ru:"Время",en:"Time"},
+  note:{kk:"Ескертпе",ru:"Заметка",en:"Note"},
+  add:{kk:"Қосу",ru:"Добавить",en:"Add"},
+  noAppointments:{kk:"Жоспарланған қабылдау жоқ",ru:"Записей нет",en:"No appointments yet"},
+  familySettings:{kk:"Отбасы мүшесіне хабарлама",ru:"Уведомление родственнику",en:"Family notifications"},
+  familyName:{kk:"Отбасы мүшесінің аты",ru:"Имя родственника",en:"Family member name"},
+  familyContact:{kk:"Телефон / Telegram",ru:"Телефон / Telegram",en:"Phone / Telegram"},
+  familyNote:{kk:"Дәрі уақытында қабылданбаса, осы контактіге хабар «жіберіледі» (демо режимде — тек осы қосымша ішінде көрсетіледі).",ru:"Если лекарство не принято вовремя, этому контакту «отправляется» уведомление (демо-режим — отображается внутри приложения).",en:"If a dose is missed, this contact gets \"notified\" (demo mode — shown inside the app)."},
+  language:{kk:"Тіл",ru:"Язык",en:"Language"},
+  saved:{kk:"Сақталды ✓",ru:"Сохранено ✓",en:"Saved ✓"},
+  reminderToast:{kk:"уақыты келді",ru:"время принять",en:"time to take"},
+  missedToast:{kk:"қабылданбады — отбасына хабарланды",ru:"не принято — уведомлён родственник",en:"missed — family notified"},
+  lowStockToast:{kk:"қоры азайды",ru:"запас заканчивается",en:"stock running low"},
+  edit:{kk:"Өзгерту",ru:"Изменить",en:"Edit"},
+  resetData:{kk:"Барлық деректі тазарту",ru:"Очистить все данные",en:"Reset all data"},
+  resetConfirm:{kk:"Бүкіл деректі жойғыңыз келе ме? Бұл әрекетті қайтару мүмкін емес.",ru:"Удалить все данные без возможности восстановления?",en:"Delete all data? This cannot be undone."},
+  payNow:{kk:"💳 Картамен төлеу",ru:"💳 Оплатить картой",en:"💳 Pay by card"},
+  directions:{kk:"Бағыт алу",ru:"Маршрут",en:"Directions"},
+  payTitle:{kk:"Дәріхана арқылы төлем",ru:"Оплата в аптеке",en:"Pharmacy payment"},
+  payAmount:{kk:"Төленетін сома",ru:"Сумма к оплате",en:"Amount to pay"},
+  cardNumber:{kk:"Карта нөмірі",ru:"Номер карты",en:"Card number"},
+  cardHolder:{kk:"Карта иесінің аты (ЖШС жазуы бойынша)",ru:"Имя владельца карты",en:"Cardholder name"},
+  expiry:{kk:"Мерзімі (АА/ЖЖ)",ru:"Срок (ММ/ГГ)",en:"Expiry (MM/YY)"},
+  cvv:{kk:"CVV",ru:"CVV",en:"CVV"},
+  confirmPay:{kk:"Төлеу",ru:"Оплатить",en:"Pay"},
+  processingPayment:{kk:"Төлем өңделуде...",ru:"Обработка платежа...",en:"Processing payment..."},
+  paymentSuccessTitle:{kk:"Төлем сәтті өтті!",ru:"Оплата прошла успешно!",en:"Payment successful!"},
+  pickupInstruction:{kk:"Дәріні мына дәріханадан алып кетіңіз:",ru:"Заберите лекарство в этой аптеке:",en:"Pick up your medicine at this pharmacy:"},
+  orderMedicine:{kk:"Дәрі",ru:"Лекарство",en:"Medicine"},
+  orderPharmacy:{kk:"Дәріхана",ru:"Аптека",en:"Pharmacy"},
+  orderAddress:{kk:"Мекенжай",ru:"Адрес",en:"Address"},
+  orderAmount:{kk:"Сомасы",ru:"Сумма",en:"Amount"},
+  closeModal:{kk:"Жабу",ru:"Закрыть",en:"Close"},
+  demoPaymentNotice:{kk:"⚠️ Бұл — демо режим. Нақты ақша есептен шешілмейді. Шынайы төлем үшін лицензияланған төлем провайдері (Kaspi Pay, Stripe т.б.) қажет.",ru:"⚠️ Это демо-режим. Реальные деньги не списываются. Для настоящих платежей нужен лицензированный провайдер (Kaspi Pay, Stripe и т.д.).",en:"⚠️ This is demo mode. No real money is charged. Real payments require a licensed provider (Kaspi Pay, Stripe, etc.)."},
+  errCardNumber:{kk:"Карта нөмірі 16 таңбадан тұруы керек",ru:"Номер карты должен содержать 16 цифр",en:"Card number must be 16 digits"},
+  errExpiry:{kk:"Мерзімді АА/ЖЖ форматында енгізіңіз",ru:"Введите срок в формате ММ/ГГ",en:"Enter expiry as MM/YY"},
+  errCvv:{kk:"CVV 3 таңбадан тұруы керек",ru:"CVV должен содержать 3 цифры",en:"CVV must be 3 digits"},
+  errHolder:{kk:"Карта иесінің атын енгізіңіз",ru:"Введите имя владельца карты",en:"Enter cardholder name"},
+
+  /* Auth / Profile */
+  welcomeTitle:{kk:"Smart Pill Box-қа қош келдіңіз",ru:"Добро пожаловать в Smart Pill Box",en:"Welcome to Smart Pill Box"},
+  loginTab:{kk:"Кіру",ru:"Вход",en:"Log in"},
+  registerTab:{kk:"Тіркелу",ru:"Регистрация",en:"Register"},
+  fullName:{kk:"Аты-жөні",ru:"Имя и фамилия",en:"Full name"},
+  age:{kk:"Жасы",ru:"Возраст",en:"Age"},
+  gender:{kk:"Жынысы",ru:"Пол",en:"Gender"},
+  genderMale:{kk:"Ер",ru:"Мужской",en:"Male"},
+  genderFemale:{kk:"Әйел",ru:"Женский",en:"Female"},
+  genderOther:{kk:"Айтқым келмейді",ru:"Не указывать",en:"Prefer not to say"},
+  username:{kk:"Логин",ru:"Логин",en:"Username"},
+  password:{kk:"Құпия сөз",ru:"Пароль",en:"Password"},
+  registerBtn:{kk:"Тіркелу",ru:"Зарегистрироваться",en:"Create account"},
+  loginBtn:{kk:"Кіру",ru:"Войти",en:"Log in"},
+  authDemoNotice:{kk:"⚠️ Демо режим: деректер тек осы құрылғыда сақталады, нақты сервермен қорғалған тіркелгі жүйесі емес.",ru:"⚠️ Демо-режим: данные хранятся только на этом устройстве, это не защищённая серверная авторизация.",en:"⚠️ Demo mode: data is stored on this device only — not a secure server-based login system."},
+  errAllFields:{kk:"Барлық өрісті толтырыңыз",ru:"Заполните все поля",en:"Please fill in all fields"},
+  errUserExists:{kk:"Мұндай логин тіркелген, кіру бөліміне өтіңіз",ru:"Такой логин уже занят, перейдите на вкладку входа",en:"That username is already taken — try logging in instead"},
+  errLoginFailed:{kk:"Логин немесе құпия сөз қате",ru:"Неверный логин или пароль",en:"Incorrect username or password"},
+  noAccountYet:{kk:"Аккаунтыңыз жоқ па?",ru:"Ещё нет аккаунта?",en:"Don't have an account?"},
+  haveAccount:{kk:"Аккаунтыңыз бар ма?",ru:"Уже есть аккаунт?",en:"Already have an account?"},
+  myProfile:{kk:"Менің профилім",ru:"Мой профиль",en:"My profile"},
+  editProfile:{kk:"Профильді өзгерту",ru:"Изменить профиль",en:"Edit profile"},
+  logout:{kk:"Шығу",ru:"Выйти",en:"Log out"},
+  profileSaved:{kk:"Профиль сақталды ✓",ru:"Профиль сохранён ✓",en:"Profile saved ✓"},
+  years:{kk:"жаста",ru:"лет",en:"y.o."},
+  moreInfo:{kk:"ℹ️ Толығырақ",ru:"ℹ️ Подробнее",en:"ℹ️ More info"},
+  hideInfo:{kk:"▲ Жасыру",ru:"▲ Скрыть",en:"▲ Hide"},
+  usageInstructions:{kk:"Қолдану нұсқаулығы",ru:"Инструкция по применению",en:"Usage instructions"},
+  sideEffectsLabel:{kk:"Жанама әсерлері",ru:"Побочные эффекты",en:"Side effects"},
+  noInfoAvailable:{kk:"Бұл дәрі туралы толық ақпарат әзірге дерекқорда жоқ.",ru:"Подробная информация об этом лекарстве пока отсутствует в базе.",en:"Detailed info for this medicine isn't in our database yet."},
+};
+
+function t(key){
+  const entry = T[key];
+  if(!entry) return key;
+  return entry[state.lang] || entry.kk;
+}
+
+/* ---------------- Pharmacy data (2 real locations provided by the user) ---------------- */
+const REAL_LOCATIONS = [
+  {label:"Pharma", lat:43.6595952, lng:51.1545218, mapUrl:"https://maps.app.goo.gl/BtvqkcDuN9YJQNsT7"},
+  {label:"Аптека 5-9", lat:43.641499, lng:51.1620733, mapUrl:"https://maps.app.goo.gl/duLL9tfNpvVtWsQeA"},
+];
+
+const PHARMACY_DB = {
+  "парацетамол":[
+    {pharmacy:"Europharma", price:350, distance:0.6, address:REAL_LOCATIONS[0].label, mapUrl:REAL_LOCATIONS[0].mapUrl},
+    {pharmacy:"Аптека 24", price:420, distance:1.2, address:REAL_LOCATIONS[1].label, mapUrl:REAL_LOCATIONS[1].mapUrl},
+    {pharmacy:"Green Pharmacy", price:300, distance:2.1, address:REAL_LOCATIONS[0].label, mapUrl:REAL_LOCATIONS[0].mapUrl},
+  ],
+  "paracetamol":[
+    {pharmacy:"Europharma", price:350, distance:0.6, address:REAL_LOCATIONS[0].label, mapUrl:REAL_LOCATIONS[0].mapUrl},
+    {pharmacy:"Аптека 24", price:420, distance:1.2, address:REAL_LOCATIONS[1].label, mapUrl:REAL_LOCATIONS[1].mapUrl},
+    {pharmacy:"Green Pharmacy", price:300, distance:2.1, address:REAL_LOCATIONS[0].label, mapUrl:REAL_LOCATIONS[0].mapUrl},
+  ],
+  "ибупрофен":[
+    {pharmacy:"Europharma", price:550, distance:0.6, address:REAL_LOCATIONS[0].label, mapUrl:REAL_LOCATIONS[0].mapUrl},
+    {pharmacy:"Аптека 24", price:500, distance:1.2, address:REAL_LOCATIONS[1].label, mapUrl:REAL_LOCATIONS[1].mapUrl},
+  ],
+  "аспирин":[
+    {pharmacy:"Green Pharmacy", price:280, distance:2.1, address:REAL_LOCATIONS[1].label, mapUrl:REAL_LOCATIONS[1].mapUrl},
+    {pharmacy:"Europharma", price:310, distance:0.6, address:REAL_LOCATIONS[0].label, mapUrl:REAL_LOCATIONS[0].mapUrl},
+  ],
+};
+
+/* ---------------- Medicine reference info (photo/dose/usage/side-effects) ---------------- */
+const MEDICINE_INFO_DB = {
+  "парацетамол":{
+    photo:"💊",
+    usage:{kk:"Тамақтан кейін, көп сумен ішіңіз. Ересектерге 4-6 сағат сайын 1-2 таблетка, тәулігіне 4 реттен аспау керек.",
+           ru:"Принимать после еды, запивая большим количеством воды. Взрослым по 1-2 таблетки каждые 4-6 часов, не более 4 раз в сутки.",
+           en:"Take after meals with plenty of water. Adults: 1-2 tablets every 4-6 hours, max 4 times a day."},
+    sideEffects:{kk:"Сирек: жүрек айну, бөртпе, бауыр функциясының бұзылуы (өте жоғары дозада).",
+                 ru:"Редко: тошнота, сыпь, нарушение функции печени (при очень высоких дозах).",
+                 en:"Rare: nausea, rash, liver issues (at very high doses)."},
+  },
+  "paracetamol":{
+    photo:"💊",
+    usage:{kk:"Тамақтан кейін, көп сумен ішіңіз. Ересектерге 4-6 сағат сайын 1-2 таблетка, тәулігіне 4 реттен аспау керек.",
+           ru:"Принимать после еды, запивая большим количеством воды. Взрослым по 1-2 таблетки каждые 4-6 часов, не более 4 раз в сутки.",
+           en:"Take after meals with plenty of water. Adults: 1-2 tablets every 4-6 hours, max 4 times a day."},
+    sideEffects:{kk:"Сирек: жүрек айну, бөртпе, бауыр функциясының бұзылуы (өте жоғары дозада).",
+                 ru:"Редко: тошнота, сыпь, нарушение функции печени (при очень высоких дозах).",
+                 en:"Rare: nausea, rash, liver issues (at very high doses)."},
+  },
+  "ибупрофен":{
+    photo:"🟠",
+    usage:{kk:"Тамақпен бірге ішіңіз. Ересектерге 6-8 сағат сайын 1 таблетка (200-400 мг).",
+           ru:"Принимать во время еды. Взрослым по 1 таблетке (200-400 мг) каждые 6-8 часов.",
+           en:"Take with food. Adults: 1 tablet (200-400mg) every 6-8 hours."},
+    sideEffects:{kk:"Асқазан тітіркенуі, жүрек айну, бас ауруы; ұзақ қолдануда асқазан жарасы қаупі.",
+                 ru:"Раздражение желудка, тошнота, головная боль; при длительном приёме риск язвы желудка.",
+                 en:"Stomach irritation, nausea, headache; long-term use may risk stomach ulcers."},
+  },
+  "аспирин":{
+    photo:"⚪",
+    usage:{kk:"Тамақтан кейін, көп сумен ішіңіз. Ересектерге 4-6 сағат сайын 1 таблетка (300-500 мг).",
+           ru:"Принимать после еды, запивая водой. Взрослым по 1 таблетке (300-500 мг) каждые 4-6 часов.",
+           en:"Take after meals with water. Adults: 1 tablet (300-500mg) every 4-6 hours."},
+    sideEffects:{kk:"Асқазан тітіркенуі, қан кетуге бейімділік; 18 жасқа дейінгі балаларға берілмейді.",
+                 ru:"Раздражение желудка, повышенная кровоточивость; не давать детям до 18 лет.",
+                 en:"Stomach irritation, increased bleeding risk; not for children under 18."},
+  },
+};
+
+function lookupMedicineInfo(name){
+  const key = (name||"").trim().toLowerCase();
+  return MEDICINE_INFO_DB[key] || null;
+}
+
+/* ---------------- State ---------------- */
+let state = {
+  lang:"kk",
+  activeTab:"dashboard",
+  meds:[],
+  appts:[],
+  family:{name:"", contact:""},
+  log:[],
+  user:null,
+};
+
+let storageReady = false;
+let sessionLoggedIn = false;
+let authMode = "login";
+let selectedGender = "";
+const expandedMedIds = new Set();
+
+async function loadState(){
+  try{
+    const res = await window.storage.get("smartpillbox:state", false);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      state = Object.assign(state, parsed);
+    }
+  }catch(e){
+    console.log("Сақталған дерек табылмады, жаңа қосымша ретінде басталады.", e);
+  }
+  storageReady = true;
+}
+
+async function saveState(){
+  if(!storageReady) return;
+  try{
+    await window.storage.set("smartpillbox:state", JSON.stringify({
+      lang:state.lang, meds:state.meds, appts:state.appts, family:state.family, log:state.log, user:state.user
+    }), false);
+  }catch(e){
+    console.error("Storage error:", e);
+  }
+}
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function escapeHtml(s){ return (s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function addLog(text){
+  state.log.unshift({ts:Date.now(), text});
+  state.log = state.log.slice(0,30);
+}
+
+function showToast(msg, kind="info"){
+  const wrap = document.getElementById("toastWrap");
+  const el = document.createElement("div");
+  el.className = "toast" + (kind==="danger" ? " danger" : kind==="warn" ? " warn" : "");
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(()=> el.remove(), 4200);
+}
+
+/* ---------------- Time-slot classification ---------------- */
+function slotClass(timeStr){
+  const h = parseInt(timeStr.split(":")[0],10);
+  if(h < 12) return "morning";
+  if(h < 18) return "day";
+  return "evening";
+}
+
+/* ---------------- Core actions ---------------- */
+function markTaken(medId){
+  const med = state.meds.find(m=>m.id===medId);
+  if(!med) return;
+  const today = todayStr();
+  if(!med.history) med.history = [];
+  if(!med.history.includes(today)){
+    med.history.push(today);
+    med.daysTaken = (med.daysTaken||0) + 1;
+    med.stock = Math.max((med.stock||0) - 1, 0);
+  }
+  med.missedNotifiedDate = null;
+  addLog(`✅ ${med.name} — ${t("markTaken").replace("✅ ","")}`);
+  saveState();
+  renderAll();
+}
+
+function deleteMed(medId){
+  const med = state.meds.find(m=>m.id===medId);
+  state.meds = state.meds.filter(m=>m.id!==medId);
+  if(med) addLog(`🗑 ${med.name} — ${t("delete")}`);
+  saveState();
+  renderAll();
+}
+
+function addMedicine(data){
+  state.meds.push({
+    id:uid(),
+    name:data.name,
+    dose:data.dose,
+    time:data.time,
+    totalDays:parseInt(data.totalDays)||0,
+    daysTaken:0,
+    stock:parseInt(data.stockQty)||0,
+    threshold:5,
+    history:[],
+    missedNotifiedDate:null,
+  });
+  addLog(`➕ ${data.name} (${data.time}) — ${t("medAdded")}`);
+  saveState();
+  renderAll();
+}
+
+function addAppointment(data){
+  state.appts.push({id:uid(), doctor:data.doctor, date:data.date, time:data.time, note:data.note||""});
+  state.appts.sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time));
+  saveState();
+  renderAll();
+}
+
+function deleteAppt(id){
+  state.appts = state.appts.filter(a=>a.id!==id);
+  saveState();
+  renderAll();
+}
+
+function saveFamily(name, contact){
+  state.family = {name, contact};
+  saveState();
+  showToast(t("saved"));
+}
+
+function resetAll(){
+  if(!confirm(t("resetConfirm"))) return;
+  state.meds = []; state.appts = []; state.log = []; state.family = {name:"",contact:""};
+  saveState();
+  renderAll();
+}
+
+/* ---------------- Auth: register / login / profile (DEMO, on-device only) ---------------- */
+
+function selectGender(g){
+  selectedGender = g;
+  document.querySelectorAll(".gender-opt").forEach(el=>{
+    el.classList.toggle("selected", el.dataset.gender===g);
+  });
+}
+
+function renderAuthGate(){
+  const overlay = document.getElementById("authOverlay");
+  const inner = document.getElementById("authInner");
+  overlay.classList.add("open");
+
+  const genderOpts = [
+    ["male", t("genderMale")],
+    ["female", t("genderFemale")],
+    ["other", t("genderOther")],
+  ];
+
+  inner.innerHTML = `
+    <div class="auth-logo">💊</div>
+    <div class="auth-welcome">${t("welcomeTitle")}</div>
+    <div class="auth-tabs">
+      <button id="authTabLogin" class="${authMode==='login'?'active':''}">${t("loginTab")}</button>
+      <button id="authTabRegister" class="${authMode==='register'?'active':''}">${t("registerTab")}</button>
+    </div>
+    <div class="auth-card">
+      ${authMode==='login' ? `
+        <form id="loginForm">
+          <div class="field"><label>${t("username")}</label><input id="loginUsername" required></div>
+          <div class="field"><label>${t("password")}</label><input id="loginPassword" type="password" required></div>
+          <div class="auth-error" id="loginError">${t("errLoginFailed")}</div>
+          <button type="submit" class="btn-primary btn-block">${t("loginBtn")}</button>
+        </form>
+        <div class="auth-switch">${t("noAccountYet")} <a onclick="switchAuthMode('register')">${t("registerTab")}</a></div>
+      ` : `
+        <form id="registerForm">
+          <div class="field"><label>${t("fullName")}</label><input id="regName" required></div>
+          <div class="grid-2">
+            <div class="field"><label>${t("age")}</label><input id="regAge" type="number" min="1" max="120" required></div>
+            <div class="field"><label>${t("gender")}</label></div>
+          </div>
+          <div class="gender-row" style="margin-bottom:12px;">
+            ${genderOpts.map(([val,label])=>`<div class="gender-opt" data-gender="${val}" onclick="selectGender('${val}')">${label}</div>`).join("")}
+          </div>
+          <div class="field"><label>${t("username")}</label><input id="regUsername" required></div>
+          <div class="field"><label>${t("password")}</label><input id="regPassword" type="password" required></div>
+          <div class="auth-error" id="registerError"></div>
+          <button type="submit" class="btn-primary btn-block">${t("registerBtn")}</button>
+        </form>
+        <div class="auth-switch">${t("haveAccount")} <a onclick="switchAuthMode('login')">${t("loginTab")}</a></div>
+      `}
+    </div>
+    <div class="demo-banner" style="margin-top:16px; background:rgba(255,255,255,0.15); color:#fff;">${t("authDemoNotice")}</div>
+  `;
+
+  if(authMode==='login'){
+    document.getElementById("authTabLogin").addEventListener("click", ()=>switchAuthMode("login"));
+    document.getElementById("authTabRegister").addEventListener("click", ()=>switchAuthMode("register"));
+    document.getElementById("loginForm").addEventListener("submit", handleLoginSubmit);
+  } else {
+    document.getElementById("authTabLogin").addEventListener("click", ()=>switchAuthMode("login"));
+    document.getElementById("authTabRegister").addEventListener("click", ()=>switchAuthMode("register"));
+    document.getElementById("registerForm").addEventListener("submit", handleRegisterSubmit);
+  }
+}
+
+function switchAuthMode(mode){
+  authMode = mode;
+  selectedGender = "";
+  renderAuthGate();
+}
+
+function handleRegisterSubmit(e){
+  e.preventDefault();
+  const name = document.getElementById("regName").value.trim();
+  const age = document.getElementById("regAge").value.trim();
+  const username = document.getElementById("regUsername").value.trim();
+  const password = document.getElementById("regPassword").value;
+  const errEl = document.getElementById("registerError");
+
+  if(!name || !age || !username || !password || !selectedGender){
+    errEl.textContent = t("errAllFields");
+    errEl.classList.add("show");
+    return;
+  }
+
+  state.user = {username, password, name, age, gender:selectedGender};
+  saveState();
+  sessionLoggedIn = true;
+  document.getElementById("authOverlay").classList.remove("open");
+  renderAll();
+}
+
+function handleLoginSubmit(e){
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const errEl = document.getElementById("loginError");
+
+  if(state.user && state.user.username===username && state.user.password===password){
+    sessionLoggedIn = true;
+    document.getElementById("authOverlay").classList.remove("open");
+    renderAll();
+  } else {
+    errEl.classList.add("show");
+  }
+}
+
+function logout(){
+  sessionLoggedIn = false;
+  authMode = "login";
+  renderAuthGate();
+}
+
+function saveProfile(name, age, gender){
+  if(!state.user) return;
+  state.user.name = name;
+  state.user.age = age;
+  state.user.gender = gender;
+  saveState();
+  showToast(t("profileSaved"));
+  renderMore();
+}
+
+/* ---------------- Reminder engine (runs client-side, in-tab) ---------------- */
+function checkReminders(){
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,"0");
+  const mm = String(now.getMinutes()).padStart(2,"0");
+  const nowHM = `${hh}:${mm}`;
+  const today = todayStr();
+
+  state.meds.forEach(med=>{
+    const takenToday = (med.history||[]).includes(today);
+
+    // 1) Дәл уақыты келгенде
+    if(med.time === nowHM && !takenToday && med.remindedAt !== nowHM+today){
+      med.remindedAt = nowHM+today;
+      showToast(`💊 ${med.name}: ${t("reminderToast")} (${med.time})`, "info");
+      addLog(`🔔 ${med.name} — ${t("reminderToast")}`);
+    }
+
+    // 2) 15 минут өтсе де қабылданбаса — отбасына "хабарлама"
+    const [th,tm] = med.time.split(":").map(Number);
+    const schedMinutes = th*60+tm;
+    const nowMinutes = now.getHours()*60+now.getMinutes();
+    const diff = nowMinutes - schedMinutes;
+    if(!takenToday && diff >= 15 && diff <= 24*60 && med.missedNotifiedDate !== today){
+      med.missedNotifiedDate = today;
+      const familyLabel = state.family.name ? state.family.name : (t("navMore"));
+      showToast(`⚠️ ${med.name}: ${t("missedToast")}`, "danger");
+      addLog(`👨‍👩‍👧 ${med.name} — ${t("missedToast")} (${familyLabel})`);
+      saveState();
+    }
+  });
+
+  // 3) Қор аз болса
+  state.meds.forEach(med=>{
+    if(med.stock <= med.threshold && med.lowStockAlerted !== today){
+      med.lowStockAlerted = today;
+      showToast(`📦 ${med.name}: ${t("lowStockToast")} (${med.stock})`, "warn");
+    }
+  });
+}
+setInterval(checkReminders, 20000);
+
+/* ---------------- Stats ---------------- */
+function adherencePct(sinceDaysAgo){
+  const meds = state.meds;
+  if(meds.length===0) return 0;
+  const since = new Date();
+  since.setDate(since.getDate()-sinceDaysAgo+1);
+  let expected=0, taken=0;
+  meds.forEach(med=>{
+    for(let i=0;i<sinceDaysAgo;i++){
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const ds = d.toISOString().slice(0,10);
+      // тек дәрі қосылғаннан кейінгі күндерді есептейміз (болжам: бастаудан бастап)
+      expected++;
+      if((med.history||[]).includes(ds)) taken++;
+    }
+  });
+  if(expected===0) return 0;
+  return Math.min(Math.round((taken/expected)*100),100);
+}
+
+/* ---------------- Rendering ---------------- */
+function fmtDate(){
+  const d = new Date();
+  const locale = state.lang==="kk" ? "kk-KZ" : state.lang==="ru" ? "ru-RU" : "en-US";
+  try{
+    return d.toLocaleDateString(locale, {weekday:"long", day:"numeric", month:"long"});
+  }catch(e){ return d.toDateString(); }
+}
+
+function renderHeader(){
+  document.getElementById("hdrTitle").textContent = t("appTitle");
+  document.getElementById("hdrDate").textContent = fmtDate();
+  document.getElementById("langSelect").value = state.lang;
+
+  const pct = adherencePct(7);
+  const lowStockCount = state.meds.filter(m=>m.stock<=m.threshold).length;
+  const nextAppt = state.appts.find(a=> (a.date+a.time) >= (todayStr()+"00:00"));
+  let nextApptDays = "—";
+  if(nextAppt){
+    const diffMs = new Date(nextAppt.date+"T"+nextAppt.time) - new Date();
+    nextApptDays = Math.max(Math.ceil(diffMs/(1000*60*60*24)),0) + " " + t("days");
+  } else {
+    nextApptDays = t("none");
+  }
+
+  const chips = document.getElementById("chipsRow");
+  chips.innerHTML = `
+    <div class="chip"><b>${pct}%</b> ${t("adherence")}</div>
+    <div class="chip ${lowStockCount>0?'warn':''}"><b>${lowStockCount}</b> ${t("lowStock")}</div>
+    <div class="chip ${nextAppt?'':''}"><b>${nextApptDays}</b> ${nextAppt?t("nextVisit"):''}</div>
+  `;
+}
+
+function renderNav(){
+  const items = [
+    {id:"dashboard", icon:"🏠", label:t("navDash")},
+    {id:"medicines", icon:"💊", label:t("navMeds")},
+    {id:"pharmacy", icon:"📍", label:t("navPharm")},
+    {id:"stats", icon:"📊", label:t("navStats")},
+    {id:"more", icon:"⚙️", label:t("navMore")},
+  ];
+  const nav = document.getElementById("bottomNav");
+  nav.innerHTML = items.map(it=>`
+    <button class="${state.activeTab===it.id?'active':''}" data-tab="${it.id}">
+      <span class="icon">${it.icon}</span>${it.label}
+    </button>
+  `).join("");
+  nav.querySelectorAll("button").forEach(btn=>{
+    btn.addEventListener("click", ()=>{ state.activeTab = btn.dataset.tab; renderAll(); });
+  });
+}
+
+function renderDashboard(){
+  const el = document.getElementById("tab-dashboard");
+  const sorted = [...state.meds].sort((a,b)=> a.time.localeCompare(b.time));
+  const today = todayStr();
+
+  const compartments = sorted.map(med=>{
+    const taken = (med.history||[]).includes(today);
+    const [th,tm] = med.time.split(":").map(Number);
+    const schedMin = th*60+tm;
+    const nowMin = new Date().getHours()*60+new Date().getMinutes();
+    const missed = !taken && (nowMin - schedMin) > 15;
+    let cls = slotClass(med.time);
+    if(taken) cls += " taken"; else if(missed) cls += " missed";
+    return `
+      <div class="compartment ${cls}" onclick="markTaken('${med.id}')" title="${escapeHtml(med.dose)}">
+        <div class="c-time">${med.time}</div>
+        <div class="c-name">${escapeHtml(med.name)}</div>
+        <div class="c-mark">${taken?'✅':missed?'⏰':'💊'}</div>
+      </div>
+    `;
+  }).join("");
+
+  const recentLog = state.log.slice(0,6).map(l=>`<div class="log-item">${escapeHtml(l.text)}</div>`).join("")
+      || `<div class="empty-state" style="padding:14px 0;">${t("noActivity")}</div>`;
+
+  el.innerHTML = `
+    <div class="pillbox-wrap">
+      <h2 class="section-title">📦 ${t("todaySchedule")}</h2>
+      ${sorted.length ? `<div class="pillbox-grid">${compartments}</div>` : `<div class="empty-note">${t("noMedsToday")}</div>`}
+    </div>
+    <h2 class="section-title">🕘 ${t("recentActivity")}</h2>
+    <div class="card">${recentLog}</div>
+  `;
+}
+
+function toggleMedInfo(medId){
+  if(expandedMedIds.has(medId)) expandedMedIds.delete(medId);
+  else expandedMedIds.add(medId);
+  renderMedicines();
+}
+
+function renderMedicines(){
+  const el = document.getElementById("tab-medicines");
+  const list = state.meds.length ? state.meds.map(med=>{
+    const pct = med.totalDays ? Math.min(Math.round((med.daysTaken/med.totalDays)*100),100) : 0;
+    const low = med.stock <= med.threshold;
+    const info = lookupMedicineInfo(med.name);
+    const expanded = expandedMedIds.has(med.id);
+    return `
+      <div class="card">
+        <div class="med-row">
+          <div>
+            <div class="med-name">${escapeHtml(med.name)}</div>
+            <div class="med-meta">${escapeHtml(med.dose)} · ⏰ ${med.time} · ${med.daysTaken}/${med.totalDays} ${t("ofDays")}</div>
+            <div class="med-meta">📦 ${med.stock} ${t("left")}</div>
+          </div>
+        </div>
+        <div class="stock-bar-track"><div class="stock-bar-fill ${low?'low':''}" style="width:${Math.min((med.stock/(med.threshold*4||20))*100,100)}%"></div></div>
+        <div class="row-actions">
+          <button class="btn-primary btn-sm" onclick="markTaken('${med.id}')">${t("markTaken")}</button>
+          <button class="btn-danger btn-sm" onclick="deleteMed('${med.id}')">🗑 ${t("delete")}</button>
+        </div>
+        <button class="med-info-toggle" onclick="toggleMedInfo('${med.id}')">${expanded?t("hideInfo"):t("moreInfo")}</button>
+        ${expanded ? `
+          <div class="med-info-panel">
+            ${info ? `
+              <div class="med-info-photo">${info.photo}</div>
+              <div><b>${t("dose")}:</b> ${escapeHtml(med.dose)}</div>
+              <div style="margin-top:6px;"><b>${t("usageInstructions")}:</b> ${info.usage[state.lang]||info.usage.kk}</div>
+              <div style="margin-top:6px;"><b>${t("sideEffectsLabel")}:</b> ${info.sideEffects[state.lang]||info.sideEffects.kk}</div>
+            ` : `<div>${t("noInfoAvailable")}</div>`}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }).join("") : `<div class="empty-state"><span class="emoji">💊</span>${t("noMedicines")}<br>${t("addFirstMed")}</div>`;
+
+  el.innerHTML = `
+    <h2 class="section-title">➕ ${t("addMedicine")}</h2>
+    <div class="card">
+      <form id="addMedForm">
+        <div class="field"><label>${t("name")}</label><input name="name" required></div>
+        <div class="grid-2">
+          <div class="field"><label>${t("dose")}</label><input name="dose" placeholder="500 мг"></div>
+          <div class="field"><label>${t("time")}</label><input name="time" type="time" required></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>${t("totalDays")}</label><input name="totalDays" type="number" min="0" placeholder="7"></div>
+          <div class="field"><label>${t("stockQty")}</label><input name="stockQty" type="number" min="0" placeholder="20"></div>
+        </div>
+        <button type="submit" class="btn-primary btn-block">${t("save")}</button>
+      </form>
+    </div>
+    <h2 class="section-title">📋 ${t("medicineList")}</h2>
+    ${list}
+  `;
+
+  document.getElementById("addMedForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const data = Object.fromEntries(fd.entries());
+    if(!data.name || !data.time){ showToast(t("fillRequired"),"warn"); return; }
+    addMedicine(data);
+  });
+}
+
+let lastPharmacyResults = [];
+let lastSearchedMedicine = "";
+
+function renderPharmacy(){
+  const el = document.getElementById("tab-pharmacy");
+  el.innerHTML = `
+    <h2 class="section-title">📍 ${t("navPharm")}</h2>
+    <div class="search-row">
+      <input id="pharmSearch" placeholder="${t('searchPharmacy')}">
+      <button class="btn-primary" id="pharmSearchBtn">🔍 ${t("search")}</button>
+    </div>
+    <div id="pharmResults"></div>
+  `;
+  const input = document.getElementById("pharmSearch");
+  const doSearch = ()=>{
+    const q = input.value.trim().toLowerCase();
+    lastSearchedMedicine = input.value.trim();
+    const results = (PHARMACY_DB[q]||[]).slice().sort((a,b)=>a.price-b.price);
+    lastPharmacyResults = results;
+    const box = document.getElementById("pharmResults");
+    if(!q){
+      box.innerHTML = `<div class="empty-state">${t("tryExamples")}<br><b>Парацетамол · Ибупрофен · Аспирин</b></div>`;
+      return;
+    }
+    if(!results.length){
+      box.innerHTML = `<div class="empty-state">${t("noResults")}</div>`;
+      return;
+    }
+    box.innerHTML = results.map((r,i)=>{
+      const dirUrl = r.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.pharmacy+' '+r.address)}`;
+      return `
+      <div class="price-item ${i===0?'best':''}" style="flex-direction:column; align-items:stretch;">
+        <div class="med-row">
+          <div>
+            <div class="ph-name">${escapeHtml(r.pharmacy)} ${i===0?`<span class="badge-best">${t('bestPrice')}</span>`:''}</div>
+            <div class="ph-addr">📍 ${escapeHtml(r.address)} · ${r.distance} km</div>
+            <a class="ph-direction-link" href="${dirUrl}" target="_blank" rel="noopener">🧭 ${t("directions")}</a>
+          </div>
+          <div class="ph-price">${r.price} ₸</div>
+        </div>
+        <div class="ph-actions">
+          <button class="btn-primary btn-block btn-sm" onclick="openPayModal(${i})">${t("payNow")}</button>
+        </div>
+      </div>
+    `;}).join("");
+  };
+  document.getElementById("pharmSearchBtn").addEventListener("click", doSearch);
+  input.addEventListener("keyup", e=>{ if(e.key==="Enter") doSearch(); });
+  doSearch();
+}
+
+/* ---------------- Payment modal (DEMO simulation only — no real charge) ---------------- */
+
+function openPayModal(index){
+  const r = lastPharmacyResults[index];
+  if(!r) return;
+  const overlay = document.getElementById("payOverlay");
+  const content = document.getElementById("payModalContent");
+
+  content.innerHTML = `
+    <div class="modal-title">${t("payTitle")}</div>
+    <div class="modal-sub">${escapeHtml(lastSearchedMedicine)} · ${escapeHtml(r.pharmacy)}</div>
+    <div class="demo-banner">${t("demoPaymentNotice")}</div>
+
+    <div class="pay-amount-row">
+      <span class="pa-label">${t("payAmount")}</span>
+      <span class="pa-value">${r.price} ₸</span>
+    </div>
+
+    <div class="card-visual">
+      <div style="font-size:11px; opacity:0.8;">VISA / MASTERCARD</div>
+      <div class="cv-number" id="cvPreviewNumber">•••• •••• •••• ••••</div>
+      <div class="cv-row"><span id="cvPreviewHolder">CARDHOLDER NAME</span><span id="cvPreviewExpiry">MM/YY</span></div>
+    </div>
+
+    <form id="payForm">
+      <div class="field">
+        <label>${t("cardNumber")}</label>
+        <input id="pfCardNumber" inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000">
+        <div class="field-error" id="errCardNumber">${t("errCardNumber")}</div>
+      </div>
+      <div class="field">
+        <label>${t("cardHolder")}</label>
+        <input id="pfCardHolder" placeholder="AIGERIM NURLANOVA">
+        <div class="field-error" id="errHolder">${t("errHolder")}</div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>${t("expiry")}</label>
+          <input id="pfExpiry" placeholder="MM/YY" maxlength="5">
+          <div class="field-error" id="errExpiry">${t("errExpiry")}</div>
+        </div>
+        <div class="field">
+          <label>${t("cvv")}</label>
+          <input id="pfCvv" inputmode="numeric" maxlength="4" placeholder="123">
+          <div class="field-error" id="errCvv">${t("errCvv")}</div>
+        </div>
+      </div>
+      <button type="submit" class="btn-primary btn-block">${t("confirmPay")} · ${r.price} ₸</button>
+      <button type="button" class="btn-ghost btn-block" style="margin-top:8px;" onclick="closePayModal()">${t("cancel")}</button>
+    </form>
+  `;
+
+  // Card preview формат
+  const numInput = document.getElementById("pfCardNumber");
+  numInput.addEventListener("input", ()=>{
+    let digits = numInput.value.replace(/\D/g,"").slice(0,16);
+    numInput.value = digits.replace(/(.{4})/g,"$1 ").trim();
+    document.getElementById("cvPreviewNumber").textContent = digits.length
+      ? numInput.value.padEnd(19,"•") : "•••• •••• •••• ••••";
+  });
+  const holderInput = document.getElementById("pfCardHolder");
+  holderInput.addEventListener("input", ()=>{
+    document.getElementById("cvPreviewHolder").textContent = holderInput.value.toUpperCase() || "CARDHOLDER NAME";
+  });
+  const expInput = document.getElementById("pfExpiry");
+  expInput.addEventListener("input", ()=>{
+    let v = expInput.value.replace(/\D/g,"").slice(0,4);
+    if(v.length>=3) v = v.slice(0,2)+"/"+v.slice(2);
+    expInput.value = v;
+    document.getElementById("cvPreviewExpiry").textContent = v || "MM/YY";
+  });
+
+  document.getElementById("payForm").addEventListener("submit", (e)=>{
+    e.preventDefault();
+    if(!validatePayForm()) return;
+    processPayment(r);
+  });
+
+  overlay.classList.add("open");
+}
+
+function validatePayForm(){
+  let ok = true;
+  const cardDigits = document.getElementById("pfCardNumber").value.replace(/\D/g,"");
+  const holder = document.getElementById("pfCardHolder").value.trim();
+  const expiry = document.getElementById("pfExpiry").value.trim();
+  const cvv = document.getElementById("pfCvv").value.trim();
+
+  const setErr = (id, show)=> document.getElementById(id).classList.toggle("show", show);
+
+  if(cardDigits.length !== 16){ setErr("errCardNumber", true); ok = false; } else setErr("errCardNumber", false);
+  if(!holder){ setErr("errHolder", true); ok = false; } else setErr("errHolder", false);
+  if(!/^\d{2}\/\d{2}$/.test(expiry)){ setErr("errExpiry", true); ok = false; } else setErr("errExpiry", false);
+  if(!/^\d{3,4}$/.test(cvv)){ setErr("errCvv", true); ok = false; } else setErr("errCvv", false);
+
+  return ok;
+}
+
+function processPayment(pharmacyData){
+  const content = document.getElementById("payModalContent");
+  content.innerHTML = `
+    <div class="success-wrap">
+      <div class="spinner"></div>
+      <div class="modal-sub">${t("processingPayment")}</div>
+    </div>
+  `;
+  setTimeout(()=>{
+    const orderId = "SPB-" + Math.floor(100000 + Math.random()*899999);
+    addLog(`💳 ${lastSearchedMedicine} — ${t("paymentSuccessTitle")} (${pharmacyData.pharmacy})`);
+    saveState();
+    const dirUrl = pharmacyData.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pharmacyData.pharmacy+' '+pharmacyData.address)}`;
+    content.innerHTML = `
+      <div class="success-wrap">
+        <div class="success-icon">✅</div>
+        <div class="success-title">${t("paymentSuccessTitle")}</div>
+        <div class="success-detail">
+          <div><b>${t("orderMedicine")}:</b> ${escapeHtml(lastSearchedMedicine)}</div>
+          <div><b>${t("orderPharmacy")}:</b> ${escapeHtml(pharmacyData.pharmacy)}</div>
+          <div><b>${t("orderAddress")}:</b> ${escapeHtml(pharmacyData.address)}</div>
+          <div><b>${t("orderAmount")}:</b> ${pharmacyData.price} ₸</div>
+          <div><b>№:</b> ${orderId}</div>
+        </div>
+        <div class="modal-sub">${t("pickupInstruction")}</div>
+        <div class="demo-banner" style="margin-top:12px;">${t("demoPaymentNotice")}</div>
+        <a class="ph-direction-link" style="display:block; margin:12px 0;" href="${dirUrl}" target="_blank" rel="noopener">🧭 ${t("directions")}</a>
+        <button class="btn-primary btn-block" onclick="closePayModal()">${t("closeModal")}</button>
+      </div>
+    `;
+  }, 1400);
+}
+
+function closePayModal(){
+  document.getElementById("payOverlay").classList.remove("open");
+}
+
+function renderStats(){
+  const el = document.getElementById("tab-stats");
+  const d = adherencePct(1), w = adherencePct(7), m = adherencePct(30);
+  const rows = [
+    [t("statsDaily"), d],
+    [t("statsWeekly"), w],
+    [t("statsMonthly"), m],
+  ];
+  el.innerHTML = `
+    <h2 class="section-title">📊 ${t("navStats")}</h2>
+    <div class="card">
+      ${rows.map(([label,val])=>`
+        <div class="stat-row">
+          <div class="stat-label"><span>${label}</span><span>${val}%</span></div>
+          <div class="stat-track"><div class="stat-fill" style="width:${val}%"></div></div>
+        </div>
+      `).join("")}
+      <div class="med-meta">${t("statsHint")}</div>
+    </div>
+  `;
+}
+
+function renderMore(){
+  const el = document.getElementById("tab-more");
+  const appts = state.appts.length ? state.appts.map(a=>`
+    <div class="card">
+      <div class="med-row">
+        <div>
+          <div class="med-name">${escapeHtml(a.doctor)}</div>
+          <div class="med-meta">📅 ${a.date} · ⏰ ${a.time}</div>
+          ${a.note?`<div class="med-meta">📝 ${escapeHtml(a.note)}</div>`:""}
+        </div>
+        <button class="btn-danger btn-sm" onclick="deleteAppt('${a.id}')">🗑</button>
+      </div>
+    </div>
+  `).join("") : `<div class="empty-state">${t("noAppointments")}</div>`;
+
+  const genderLabel = {male:t("genderMale"), female:t("genderFemale"), other:t("genderOther")}[state.user?.gender] || "";
+
+  el.innerHTML = `
+    <h2 class="section-title">👤 ${t("myProfile")}</h2>
+    <div class="card">
+      <div class="med-row">
+        <div>
+          <div class="med-name">${escapeHtml(state.user?.name || "")}</div>
+          <div class="med-meta">${state.user?.age || "—"} ${t("years")} · ${genderLabel}</div>
+          <div class="med-meta">@${escapeHtml(state.user?.username || "")}</div>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-ghost btn-sm" id="editProfileBtn">✏️ ${t("editProfile")}</button>
+        <button class="btn-danger btn-sm" id="logoutBtn">🚪 ${t("logout")}</button>
+      </div>
+      <div id="editProfileForm" style="display:none; margin-top:12px;">
+        <form id="profileForm">
+          <div class="field"><label>${t("fullName")}</label><input id="profName" value="${escapeHtml(state.user?.name||'')}" required></div>
+          <div class="field"><label>${t("age")}</label><input id="profAge" type="number" min="1" max="120" value="${state.user?.age||''}" required></div>
+          <div class="field"><label>${t("gender")}</label>
+            <div class="gender-row" id="profGenderRow">
+              ${[["male",t("genderMale")],["female",t("genderFemale")],["other",t("genderOther")]].map(([val,label])=>
+                `<div class="gender-opt ${state.user?.gender===val?'selected':''}" data-gender="${val}">${label}</div>`).join("")}
+            </div>
+          </div>
+          <button type="submit" class="btn-primary btn-block">💾 ${t("save")}</button>
+        </form>
+      </div>
+    </div>
+
+    <h2 class="section-title">📅 ${t("doctorCalendar")}</h2>
+    <div class="card">
+      <form id="apptForm">
+        <div class="field"><label>${t("doctorName")}</label><input name="doctor" required></div>
+        <div class="grid-2">
+          <div class="field"><label>${t("apptDate")}</label><input name="date" type="date" required></div>
+          <div class="field"><label>${t("apptTime")}</label><input name="time" type="time" required></div>
+        </div>
+        <div class="field"><label>${t("note")}</label><input name="note" placeholder=""></div>
+        <button type="submit" class="btn-primary btn-block">➕ ${t("add")}</button>
+      </form>
+    </div>
+    ${appts}
+
+    <h2 class="section-title">👨‍👩‍👧 ${t("familySettings")}</h2>
+    <div class="card">
+      <form id="familyForm">
+        <div class="field"><label>${t("familyName")}</label><input name="name" value="${escapeHtml(state.family.name||"")}"></div>
+        <div class="field"><label>${t("familyContact")}</label><input name="contact" value="${escapeHtml(state.family.contact||"")}"></div>
+        <div class="med-meta" style="margin-bottom:10px;">${t("familyNote")}</div>
+        <button type="submit" class="btn-primary btn-block">💾 ${t("save")}</button>
+      </form>
+    </div>
+
+    <h2 class="section-title">🕘 ${t("recentActivity")}</h2>
+    <div class="card">
+      ${state.log.length ? state.log.map(l=>`<div class="log-item">${escapeHtml(l.text)}</div>`).join("") : `<div class="empty-state">${t("noActivity")}</div>`}
+    </div>
+
+    <button class="btn-danger btn-block" id="resetBtn" style="margin-top:4px;">🗑 ${t("resetData")}</button>
+  `;
+
+  document.getElementById("apptForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const data = Object.fromEntries(fd.entries());
+    if(!data.doctor || !data.date || !data.time) return;
+    addAppointment(data);
+    e.target.reset();
+  });
+
+  document.getElementById("familyForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const data = Object.fromEntries(fd.entries());
+    saveFamily(data.name, data.contact);
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", resetAll);
+
+  document.getElementById("editProfileBtn").addEventListener("click", ()=>{
+    const box = document.getElementById("editProfileForm");
+    box.style.display = box.style.display==="none" ? "block" : "none";
+  });
+  document.getElementById("logoutBtn").addEventListener("click", logout);
+
+  let profSelectedGender = state.user?.gender || "";
+  document.querySelectorAll("#profGenderRow .gender-opt").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      profSelectedGender = el.dataset.gender;
+      document.querySelectorAll("#profGenderRow .gender-opt").forEach(o=>o.classList.toggle("selected", o===el));
+    });
+  });
+  document.getElementById("profileForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const name = document.getElementById("profName").value.trim();
+    const age = document.getElementById("profAge").value.trim();
+    if(!name || !age) return;
+    saveProfile(name, age, profSelectedGender || state.user?.gender || "other");
+  });
+}
+
+function renderAll(){
+  renderHeader();
+  renderNav();
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.remove("active"));
+  document.getElementById("tab-"+state.activeTab).classList.add("active");
+
+  if(state.activeTab==="dashboard") renderDashboard();
+  if(state.activeTab==="medicines") renderMedicines();
+  if(state.activeTab==="pharmacy") renderPharmacy();
+  if(state.activeTab==="stats") renderStats();
+  if(state.activeTab==="more") renderMore();
+}
+
+document.getElementById("langSelect").addEventListener("change", e=>{
+  state.lang = e.target.value;
+  saveState();
+  renderAll();
+});
+
+
+/* === pill counter + symptom guide === */
+const L=(kk,ru)=>state.lang==="ru"?ru:kk;
+
+/* Фон түсінен өзгеше дақтарды табады */
+function findPills(d,w,h,sens){
+  const n=w*h, edge=[[],[],[]];
+  for(let x=0;x<w;x++) for(const y of [0,1,h-2,h-1]) for(let c=0;c<3;c++) edge[c].push(d[(y*w+x)*4+c]);
+  for(let y=0;y<h;y++) for(const x of [0,1,w-2,w-1]) for(let c=0;c<3;c++) edge[c].push(d[(y*w+x)*4+c]);
+  const bg=edge.map(a=>a.sort((p,q)=>p-q)[a.length>>1]);
+  let m=new Uint8Array(n);
+  for(let i=0;i<n;i++) m[i]=Math.hypot(d[i*4]-bg[0],d[i*4+1]-bg[1],d[i*4+2]-bg[2])>sens?1:0;
+  const morph=(src,all)=>{const o=new Uint8Array(n);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,s=src[i]+src[i-1]+src[i+1]+src[i-w]+src[i+w];o[i]=(all?s===5:s>0)?1:0;}return o;};
+  m=morph(morph(morph(morph(m,true),true),false),false);
+  const seen=new Uint8Array(n), blobs=[];
+  for(let i=0;i<n;i++){
+    if(!m[i]||seen[i]) continue;
+    const q=[i]; seen[i]=1; let sx=0,sy=0;
+    for(let k=0;k<q.length;k++){const p=q[k];sx+=p%w;sy+=(p/w)|0;
+      for(const j of [p-1,p+1,p-w,p+w]) if(m[j]&&!seen[j]){seen[j]=1;q.push(j);}}
+    if(q.length>n*0.0008) blobs.push({a:q.length,x:sx/q.length,y:sy/q.length});
+  }
+  if(!blobs.length) return [];
+  const med=blobs.map(b=>b.a).sort((p,q)=>p-q)[blobs.length>>1];
+  const pts=[];
+  blobs.filter(b=>b.a>med*0.35).forEach(b=>{
+    const k=Math.max(1,Math.round(b.a/med)), r=Math.sqrt(med/Math.PI);
+    for(let j=0;j<k;j++) pts.push({x:b.x+(j-(k-1)/2)*r*1.4,y:b.y});
+  });
+  return pts;
+}
+
+let scanImg=null, scanPts=[], scanSens=60;
+function drawScan(){
+  const cv=document.getElementById("cv"); if(!cv||!scanImg) return;
+  const g=cv.getContext("2d"); g.putImageData(scanImg,0,0);
+  g.font="bold 13px sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+  scanPts.forEach((p,i)=>{g.fillStyle="#4f46e5";g.beginPath();g.arc(p.x,p.y,11,0,7);g.fill();g.fillStyle="#fff";g.fillText(i+1,p.x,p.y);});
+  document.getElementById("cnt").textContent=scanPts.length;
+}
+function analyse(){ scanPts=findPills(scanImg.data,scanImg.width,scanImg.height,scanSens); drawScan(); }
+function loadPhoto(file){
+  if(!file) return;
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const k=Math.min(1,600/Math.max(img.width,img.height)), cv=document.getElementById("cv");
+    cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k);
+    const g=cv.getContext("2d",{willReadFrequently:true}); g.drawImage(img,0,0,cv.width,cv.height);
+    scanImg=g.getImageData(0,0,cv.width,cv.height); URL.revokeObjectURL(url);
+    document.getElementById("res").hidden=false; analyse();
+  };
+  img.onerror=()=>showToast(L("Сурет ашылмады","Не удалось открыть фото"),"danger");
+  img.src=url;
+}
+function renderScan(){
+  const el=document.getElementById("tab-scan");
+  el.innerHTML=`<h2 class="section-title">📷 ${L("Таблетка санау","Подсчёт таблеток")}</h2>
+  <div class="card">${L("Таблеткаларды бір түсті, контрасты фонға бір-біріне тигізбей жайып, тік жоғарыдан түсіріңіз.","Разложите таблетки на однотонном контрастном фоне, не касаясь друг друга, и снимите строго сверху.")}
+  <label class="filebtn">📷 ${L("Суретке түсіру","Сделать фото")}<input type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="filebtn alt">🖼 ${L("Галереядан таңдау","Выбрать из галереи")}<input type="file" accept="image/*" hidden></label></div>
+  <div class="card" id="res" hidden><div class="count" id="cnt">0</div>
+  <canvas id="cv"></canvas>
+  <div class="med-meta">${L("Қате болса: артық белгіні басып өшіріңіз, қалып қалған таблетканы басып қосыңыз. Санын өзіңіз де тексеріңіз.","Ошибка? Нажмите на лишнюю метку, чтобы убрать, или на пропущенную таблетку, чтобы добавить. Проверьте число сами.")}</div>
+  <div class="med-meta">${L("Сезімталдық","Чувствительность")}</div><input type="range" id="sens" min="20" max="140" value="${160-scanSens}" style="width:100%">
+  ${state.meds.length?`<form><div class="field"><select id="stockSel">${state.meds.map(m=>`<option value="${m.id}">${escapeHtml(m.name)}</option>`).join("")}</select></div></form>
+  <button class="btn-primary btn-block" id="stockBtn">${L("Осы санды дәрі қорына жазу","Записать в остаток лекарства")}</button>`:""}</div>`;
+  el.querySelectorAll('input[type=file]').forEach(i=>i.onchange=()=>loadPhoto(i.files[0]));
+  const cv=document.getElementById("cv");
+  cv.onclick=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
+    const i=scanPts.findIndex(p=>Math.hypot(p.x-x,p.y-y)<18); i<0?scanPts.push({x,y}):scanPts.splice(i,1); drawScan();};
+  document.getElementById("sens").onchange=e=>{scanSens=160-e.target.value;analyse();};
+  const b=document.getElementById("stockBtn");
+  if(b) b.onclick=()=>{const m=state.meds.find(m=>m.id===document.getElementById("stockSel").value);
+    m.stock=scanPts.length; saveState(); renderHeader(); showToast(t("saved"));};
+  if(scanImg){cv.width=scanImg.width;cv.height=scanImg.height;document.getElementById("res").hidden=false;drawScan();}
+}
+
+const PARA=["Парацетамол 500 мг: 1–2 таблетка, арасы кемінде 4 сағат, тәулігіне 8 таблеткадан (4 г) асырмаңыз. Салмағы 50 кг-нан аз болса, бауыр ауруы болса немесе алкогольді жиі ішсе — алдымен дәрігерден сұраңыз. Құрамында парацетамолы бар басқа дәрімен бірге ішпеңіз.",
+ "Парацетамол 500 мг: 1–2 таблетки, интервал не менее 4 часов, не более 8 таблеток (4 г) в сутки. При весе меньше 50 кг, болезнях печени или частом употреблении алкоголя сначала спросите врача. Не совмещайте с другими лекарствами с парацетамолом."];
+const IBU=["Немесе ибупрофен 200 мг: 1–2 таблетка тамақпен, тәулігіне 3 реттен, 6 таблеткадан асырмаңыз. Жүктілікте, асқазан жарасында, бүйрек/жүрек ауруында, астмада, қан сұйылтқыш ішкенде — дәрігерсіз болмайды.",
+ "Или ибупрофен 200 мг: 1–2 таблетки с едой, до 3 раз в сутки, не более 6 таблеток. Без врача нельзя при беременности, язве, болезнях почек/сердца, астме, приёме кроверазжижающих."];
+/* [белгі, атауы, күтім, дәрі, шұғыл белгілер] ; әр мәтін [kk, ru] */
+const GUIDE=[
+ ["🤕",["Бас","Голова"],["Су ішіп, тыныш, қараңғылау жерде демалыңыз.","Выпейте воды, отдохните в тихом затемнённом месте."],[PARA,IBU],["Кенет өте қатты ауыру, сөйлеудің бұзылуы, қол-аяқтың әлсіреуі, мойынның қатаюы, бас соққысынан кейін.","Внезапная очень сильная боль, нарушение речи, слабость в руке или ноге, скованность шеи, после удара."]],
+ ["🌡",["Қызу","Температура"],["Сұйықтықты көп ішіп, жеңіл киініңіз.","Пейте больше жидкости, оденьтесь легко."],[PARA,IBU],["39,5°C-тан жоғары, 3 күннен ұзақ, ентігу, бөртпе, сананың шатасуы.","Выше 39,5°C, дольше 3 дней, одышка, сыпь, спутанность сознания."]],
+ ["🦷",["Тіс","Зуб"],["Жылы тұзды сумен шайыңыз, тіс дәрігеріне жазылыңыз.","Прополощите тёплой солёной водой, запишитесь к стоматологу."],[PARA,IBU],["Бет немесе жақ ісуі, қызу, жұтудың қиындауы.","Отёк лица или челюсти, жар, трудно глотать."]],
+ ["🗣",["Тамақ","Горло"],["Жылы сусын ішіп, тұзды сумен шайыңыз.","Тёплое питьё и полоскание солёной водой."],[PARA],["Тыныс алу не жұту қиындауы, 1 аптадан ұзаққа созылуы.","Трудно дышать или глотать, дольше недели."]],
+ ["💪",["Бел, бұлшықет","Спина, мышцы"],["Жайлап қозғалыңыз, жылу басыңыз.","Мягко двигайтесь, приложите тепло."],[PARA,IBU],["Жарақаттан кейін, аяқтың ұюы, зәрді ұстай алмау.","После травмы, онемение ног, недержание мочи."]],
+ ["🔥",["Қыжыл","Изжога"],["Аз-аздан жеңіз, тамақтан соң 3 сағат жатпаңыз.","Ешьте понемногу, не ложитесь 3 часа после еды."],[["Антацид (мысалы, алмагель) — қаптамадағы нұсқау бойынша.","Антацид (например, алмагель) по инструкции на упаковке."]],["Қара нәжіс, қан құсу, салмақ тастау, кеудеге тарайтын ауырсыну.","Чёрный стул, рвота кровью, потеря веса, боль отдаёт в грудь."]],
+ ["🚽",["Іш өту","Понос"],["Регидратация ерітіндісін аз-аздан жиі ішіңіз.","Пейте раствор для регидратации часто, малыми глотками."],[["Лоперамид 2 мг: алдымен 2 капсула, кейін әр сұйық нәжістен соң 1, тәулігіне 6-дан (12 мг) асырмаңыз. Қызу не қан болса ішпеңіз.","Лоперамид 2 мг: сначала 2 капсулы, затем по 1 после жидкого стула, не более 6 (12 мг) в сутки. Нельзя при жаре или крови в стуле."]],["Қан, қатты сусыздану, 2 күннен ұзақ.","Кровь, сильное обезвоживание, дольше 2 дней."]],
+ ["🤧",["Аллергия","Аллергия"],["Аллергеннен аулақ болыңыз.","Избегайте аллергена."],[["Лоратадин 10 мг немесе цетиризин 10 мг: тәулігіне 1 рет (біреуін ғана).","Лоратадин 10 мг или цетиризин 10 мг: 1 раз в сутки (только одно)."]],["Ерін, тіл, тамақ ісуі, тыныс тарылуы — 103!","Отёк губ, языка, горла, трудно дышать — 103!"]],
+ ["🤰",["Іш","Живот"],["Жеңіл тамақтаныңыз, су ішіңіз.","Лёгкая еда, вода."],[["Себебі белгісіз іш ауырғанда ауырсынуды басатын дәріні өз бетіңізше ішпей, дәрігерге қаралыңыз.","При боли в животе неясной причины не пейте обезболивающее сами, обратитесь к врачу."]],["Қатты не күшейіп бара жатқан ауыру, оң жақ төменгі бөлік, қатты іш, қан.","Сильная или нарастающая боль, справа внизу, твёрдый живот, кровь."]],
+ ["❤️",["Кеуде, жүрек","Грудь, сердце"],["Қозғалмай отырыңыз, жалғыз қалмаңыз.","Сядьте, не двигайтесь, не оставайтесь одни."],[["Дереу 103 нөміріне қоңырау шалыңыз. Дәріні диспетчер айтқандай ғана ішіңіз.","Немедленно звоните 103. Лекарства только по указанию диспетчера."]],["Кеудедегі кез келген қысып ауыру — шұғыл жағдай.","Любая давящая боль в груди — экстренный случай."]]
+];
+let pick=null;
+function renderHelp(){
+  const el=document.getElementById("tab-help"), i=state.lang==="ru"?1:0;
+  const minor=state.user&&Number(state.user.age)<18;
+  const g=GUIDE[pick];
+  el.innerHTML=`<h2 class="section-title">🩺 ${L("Қай жеріңіз ауырады?","Что у вас болит?")}</h2>
+  <div class="tiles">${GUIDE.map((x,n)=>`<button class="tile ${pick===n?'main':''}" data-n="${n}"><span>${x[0]}</span>${x[1][i]}</button>`).join("")}</div>
+  ${g?`<div id="ans"><div class="card"><b>${L("Не істеу керек","Что делать")}</b><p>${g[2][i]}</p></div>
+  <div class="card"><b>${L("Қандай дәрі","Какое лекарство")}</b>${minor&&pick!==9?`<p>${L("18 жасқа толмағандарға дозаны дәрігер не ата-ана дәрігермен бірге белгілейді.","Для людей младше 18 лет дозу определяет врач, скажите родителям.")}</p>`:g[3].map(x=>`<p>${x[i]}</p>`).join("")}</div>
+  <div class="banner danger">⚠️ <div><b>${L("Дереу дәрігерге","Срочно к врачу")}:</b> ${g[4][i]}</div></div>
+  <a class="filebtn" href="tel:103" style="text-decoration:none">📞 103</a></div>`:""}
+  <div class="banner warn">${L("Бұл диагноз емес, ересектерге арналған жалпы ақпарат. Жүктілік, созылмалы ауру, аллергия немесе басқа дәрі ішсеңіз, алдымен дәрігер не фармацевтпен кеңесіңіз. Қаптамадағы нұсқауды оқыңыз.","Это не диагноз, а общая информация для взрослых. При беременности, хронических болезнях, аллергии или приёме других лекарств сначала спросите врача или фармацевта. Читайте инструкцию.")}</div>`;
+  el.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{pick=+b.dataset.n;renderHelp();document.getElementById("ans").scrollIntoView({behavior:"smooth"});});
+}
+function go(tab){state.activeTab=tab;renderAll();document.querySelector("main").scrollTop=0;}
+renderNav=function(){
+  const nav=document.getElementById("bottomNav");
+  nav.innerHTML=[["dashboard","🏠",t("navDash")],["medicines","💊",t("navMeds")],["scan","📷",L("Санау","Счёт")],["help","🩺",L("Көмек","Помощь")],["more","⚙️",t("navMore")]]
+   .map(a=>`<button class="${state.activeTab===a[0]?'active':''}" data-tab="${a[0]}"><span class="icon">${a[1]}</span>${a[2]}</button>`).join("");
+  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
+};
+const baseDash=renderDashboard;
+renderDashboard=function(){
+  baseDash();
+  document.getElementById("tab-dashboard").insertAdjacentHTML("afterbegin",`<div class="tiles">${[["scan","📷",L("Таблетка санау","Подсчёт таблеток"),"main"],["help","🩺",L("Ауырып тұр","Что болит?")],["medicines","💊",t("navMeds")],["pharmacy","📍",t("navPharm")],["stats","📊",t("navStats")],["more","📅",L("Дәрігер, отбасы","Врач, семья")]]
+   .map(a=>`<button class="tile ${a[3]||''}" onclick="go('${a[0]}')"><span>${a[1]}</span>${a[2]}</button>`).join("")}</div>`);
+};
+const baseAll=renderAll;
+renderAll=function(){ baseAll(); if(state.activeTab==="scan") renderScan(); if(state.activeTab==="help") renderHelp(); };
+/* Файл ретінде ашқанда деректер телефонда сақталуы үшін */
+if(!window.storage) window.storage={
+  get:async k=>{const v=localStorage.getItem(k);return v?{value:v}:null;},
+  set:async(k,v)=>{localStorage.setItem(k,v);return {value:v};}
+};
+
+/* ---------------- Init ---------------- */
+(async function init(){
+  await loadState();
+  if(!state.user){
+    authMode = "register";
+    renderAuthGate();
+  } else {
+    authMode = "login";
+    renderAuthGate();
+  }
+  renderAll();
+  checkReminders();
+})();
+</script>
+</body>
+</html>
